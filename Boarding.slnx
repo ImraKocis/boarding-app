@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/Boarding.Core/Boarding.Core.csproj" />
+  <Project Path="src/Boarding.Application/Boarding.Application.csproj" />
+  <Project Path="src/Boarding.Infrastructure/Boarding.Infrastructure.csproj" />
+  <Project Path="src/Boarding.Api/Boarding.Api.csproj" />
+  <Project Path="tests/Boarding.Application.Tests/Boarding.Application.Tests.csproj" />
+</Solution>
