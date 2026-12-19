@@ -17,6 +17,6 @@ public sealed class ValidationsController(ValidateTicketCommandHandler validate,
         validate.Handle(new(request.TicketCode, request.VehicleCode), cancellationToken);
 
     [HttpGet("{ticketCode}")]
-    public Task<IReadOnlyList<HistoryItem>> History(string ticketCode, CancellationToken cancellationToken) =>
-        history.Handle(new(ticketCode), cancellationToken);
+    public async Task<IReadOnlyList<HistoryItem>> History(string ticketCode, CancellationToken cancellationToken) =>
+        (await history.Handle(new(ticketCode), cancellationToken)).Items;
 }

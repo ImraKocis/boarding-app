@@ -48,8 +48,8 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         await Validate("X-99");
 
         var history = new GetHistoryQueryHandler(context);
-        var j01 = await history.Handle(new("J-01"), default);
-        var x99 = await history.Handle(new("X-99"), default);
+        var j01 = (await history.Handle(new("J-01"), default)).Items;
+        var x99 = (await history.Handle(new("X-99"), default)).Items;
 
         Assert.Equal(2, j01.Count);
         Assert.Contains(j01, a => a.Allowed);
@@ -68,9 +68,10 @@ public sealed class ValidateTicketTests : IAsyncLifetime
             await Validate($"J-{number:00}");
         }
 
-        var items = await new GetHistoryQueryHandler(context).Handle(new("J-01"), default);
+        var page = await new GetHistoryQueryHandler(context).Handle(new("J-01"), default);
 
-        Assert.Single(items);
+        Assert.Single(page.Items);
+        Assert.Null(page.NextBefore);
     }
 
     [Fact]
@@ -79,7 +80,7 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         clock.Advance(TimeSpan.FromMinutes(5));
         await Validate("J-01");
 
-        var item = Assert.Single(await new GetHistoryQueryHandler(context).Handle(new("J-01"), default));
+        var item = Assert.Single((await new GetHistoryQueryHandler(context).Handle(new("J-01"), default)).Items);
 
         Assert.Equal(Start.AddMinutes(5).UtcDateTime, item.AtUtc);
         Assert.Equal(DateTimeKind.Utc, item.AtUtc.Kind);
@@ -92,15 +93,47 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         await Validate("J-01");
         await Validate("J-01");
 
-        var items = await new GetHistoryQueryHandler(context).Handle(new("J-01"), default);
+        var items = (await new GetHistoryQueryHandler(context).Handle(new("J-01"), default)).Items;
 
         Assert.Collection(items,
             newest => Assert.Equal("used", newest.Reason),
             oldest => Assert.True(oldest.Allowed));
     }
 
-    private Task<Decision> Validate(string code) =>
-        new ValidateTicketCommandHandler(context, clock).Handle(new(code, "17"), default);
+    [Fact]
+    public async Task LimitReturnsTheNewestAttemptsAndACursor()
+    {
+        foreach (var vehicle in new[] { "1", "2", "3" }) {
+            await Validate("J-01", vehicle);
+            clock.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        var page = await new GetHistoryQueryHandler(context).Handle(new("J-01", Limit: 2), default);
+
+        Assert.Equal(["3", "2"], page.Items.Select(x => x.VehicleCode));
+        Assert.NotNull(page.NextBefore);
+    }
+
+    [Fact]
+    public async Task FollowingTheCursorVisitsEveryAttemptOnceEvenWhenTimesAreEqual()
+    {
+        // The clock stands still: all four taps share one AtUtc, so only Id can split the pages.
+        foreach (var vehicle in new[] { "1", "2", "3", "4" }) {
+            await Validate("J-01", vehicle);
+        }
+        var history = new GetHistoryQueryHandler(context);
+
+        var first = await history.Handle(new("J-01", Limit: 2), default);
+        var second = await history.Handle(new("J-01", Limit: 2, Before: first.NextBefore), default);
+
+        Assert.Equal(["4", "3"], first.Items.Select(x => x.VehicleCode));
+        Assert.Equal(["2", "1"], second.Items.Select(x => x.VehicleCode));
+        // Exactly four attempts fit in two pages, so there must be no cursor to an empty third page.
+        Assert.Null(second.NextBefore);
+    }
+
+    private Task<Decision> Validate(string code, string vehicle = "17") =>
+        new ValidateTicketCommandHandler(context, clock).Handle(new(code, vehicle), default);
 
     public async Task DisposeAsync()
     {

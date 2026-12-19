@@ -4,4 +4,5 @@
   <Project Path="src/Boarding.Infrastructure/Boarding.Infrastructure.csproj" />
   <Project Path="src/Boarding.Api/Boarding.Api.csproj" />
   <Project Path="tests/Boarding.Application.Tests/Boarding.Application.Tests.csproj" />
+  <Project Path="tests/Boarding.Api.Tests/Boarding.Api.Tests.csproj" />
 </Solution>
