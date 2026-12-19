@@ -1,5 +1,6 @@
 using Boarding.Application.Validations.Commands;
 using Boarding.Application.Validations.Queries;
+using Boarding.Core.Validations;
 using Boarding.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -130,6 +131,16 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         Assert.Equal(["2", "1"], second.Items.Select(x => x.VehicleCode));
         // Exactly four attempts fit in two pages, so there must be no cursor to an empty third page.
         Assert.Null(second.NextBefore);
+    }
+
+    [Fact]
+    public void HistoryLookupHasAMatchingIndex()
+    {
+        // History filters by TicketCode and sorts by AtUtc, then Id: one index in that order serves both.
+        var attempt = context.Model.FindEntityType(typeof(Attempt))!;
+
+        Assert.Contains(attempt.GetIndexes(), index =>
+            index.Properties.Select(x => x.Name).SequenceEqual(["TicketCode", "AtUtc", "Id"]));
     }
 
     private Task<Decision> Validate(string code, string vehicle = "17") =>
