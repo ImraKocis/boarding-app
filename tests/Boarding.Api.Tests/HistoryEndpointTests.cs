@@ -77,6 +77,31 @@ public sealed class HistoryEndpointTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task SupportPageOriginMayReadHistoryAndTheCursorHeader()
+    {
+        // The support page runs on its own dev server (Vite, port 5173), so the browser sends an Origin
+        // and only lets the page read the response, and the X-Next-Before header, if the API allows it.
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/validations/J-01?limit=2");
+        request.Headers.Add("Origin", "http://localhost:5173");
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal("http://localhost:5173", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+        Assert.Contains("X-Next-Before", response.Headers.GetValues("Access-Control-Expose-Headers"));
+    }
+
+    [Fact]
+    public async Task OtherOriginsAreNotAllowed()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/validations/J-01");
+        request.Headers.Add("Origin", "https://example.com");
+
+        var response = await client.SendAsync(request);
+
+        Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
     // J-01 on buses 1, 2 and 3, one minute apart (06:00, 06:01, 06:02).
     private async Task TapThreeTimes()
     {
