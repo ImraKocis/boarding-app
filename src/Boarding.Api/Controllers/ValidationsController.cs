@@ -16,7 +16,9 @@ public sealed class ValidationsController(ValidateTicketCommandHandler validate,
     public Task<Decision> Validate(PassRequest request, CancellationToken cancellationToken) =>
         validate.Handle(new(request.TicketCode, request.VehicleCode), cancellationToken);
 
+    // Without limit/before this returns every attempt, exactly as before pagination existed.
     [HttpGet("{ticketCode}")]
-    public Task<IReadOnlyList<HistoryItem>> History(string ticketCode, CancellationToken cancellationToken) =>
-        history.Handle(new(ticketCode), cancellationToken);
+    public async Task<IReadOnlyList<HistoryItem>> History(string ticketCode,
+        [FromQuery, Range(1, 200)] int? limit, [FromQuery] long? before, CancellationToken cancellationToken) =>
+        (await history.Handle(new(ticketCode, limit, before), cancellationToken)).WithNextBeforeHeader(Response);
 }
