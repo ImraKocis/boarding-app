@@ -3,13 +3,18 @@ using Boarding.Application.Validations.Queries;
 using Boarding.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace Boarding.Application.Tests;
 
 public sealed class ValidateTicketTests : IAsyncLifetime
 {
+    private static readonly DateTimeOffset Start = new(2026, 4, 12, 6, 0, 0, TimeSpan.Zero);
+
     private readonly SqliteConnection connection = new("Data Source=:memory:");
+    // A clock the tests control: it stands still until a test moves it with clock.Advance(...).
+    private readonly FakeTimeProvider clock = new(Start);
     private BoardingDbContext context = null!;
 
     public async Task InitializeAsync()
@@ -68,9 +73,20 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         Assert.Single(items);
     }
 
-    // TODO F10: real clock - 90-minute expiry and month boundaries can't be tested; use FakeTimeProvider.
+    [Fact]
+    public async Task AttemptTimeComesFromTheClockAsUtc()
+    {
+        clock.Advance(TimeSpan.FromMinutes(5));
+        await Validate("J-01");
+
+        var item = Assert.Single(await new GetHistoryQueryHandler(context).Handle(new("J-01"), default));
+
+        Assert.Equal(Start.AddMinutes(5).UtcDateTime, item.AtUtc);
+        Assert.Equal(DateTimeKind.Utc, item.AtUtc.Kind);
+    }
+
     private Task<Decision> Validate(string code) =>
-        new ValidateTicketCommandHandler(context, TimeProvider.System).Handle(new(code, "17"), default);
+        new ValidateTicketCommandHandler(context, clock).Handle(new(code, "17"), default);
 
     public async Task DisposeAsync()
     {
