@@ -35,14 +35,24 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         Assert.Equal("used", second.Reason);
     }
 
-    // TODO F9: passes thanks to the FIRST tap only - the declined second tap is never checked (hides F1).
     [Fact]
-    public async Task HistoryIsAvailableAfterSecondBoarding()
+    public async Task DeclinedAttemptsAreRecordedInHistory()
     {
         await Validate("J-01");
         await Validate("J-01");
-        var items = await new GetHistoryQueryHandler(context).Handle(new("J-01"), default);
-        Assert.Contains(items, item => item.VehicleCode == "17");
+        await Validate("X-99");
+
+        var history = new GetHistoryQueryHandler(context);
+        var j01 = await history.Handle(new("J-01"), default);
+        var x99 = await history.Handle(new("X-99"), default);
+
+        Assert.Equal(2, j01.Count);
+        Assert.Contains(j01, a => a.Allowed);
+        Assert.Contains(j01, a => !a.Allowed && a.Reason == "used");
+
+        var unknown = Assert.Single(x99);
+        Assert.False(unknown.Allowed);
+        Assert.Equal("unknown", unknown.Reason);
     }
 
     // TODO F10: real clock - 90-minute expiry and month boundaries can't be tested; use FakeTimeProvider.
