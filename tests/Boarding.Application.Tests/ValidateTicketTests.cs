@@ -85,6 +85,20 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         Assert.Equal(DateTimeKind.Utc, item.AtUtc.Kind);
     }
 
+    [Fact]
+    public async Task HistoryShowsNewestFirstWhenTimesAreEqual()
+    {
+        // The clock stands still, so both taps get the same AtUtc.
+        await Validate("J-01");
+        await Validate("J-01");
+
+        var items = await new GetHistoryQueryHandler(context).Handle(new("J-01"), default);
+
+        Assert.Collection(items,
+            newest => Assert.Equal("used", newest.Reason),
+            oldest => Assert.True(oldest.Allowed));
+    }
+
     private Task<Decision> Validate(string code) =>
         new ValidateTicketCommandHandler(context, clock).Handle(new(code, "17"), default);
 
