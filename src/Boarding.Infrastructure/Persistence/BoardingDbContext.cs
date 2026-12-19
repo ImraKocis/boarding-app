@@ -13,6 +13,7 @@ public sealed class BoardingDbContext(DbContextOptions<BoardingDbContext> option
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Ticket>().HasKey(x => x.Code);
+        // TODO F12: history looks up by TicketCode, but only AtUtc is indexed.
         modelBuilder.Entity<Attempt>().HasIndex(x => x.AtUtc);
     }
 }

@@ -35,6 +35,7 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         Assert.Equal("used", second.Reason);
     }
 
+    // TODO F9: passes thanks to the FIRST tap only - the declined second tap is never checked (hides F1).
     [Fact]
     public async Task HistoryIsAvailableAfterSecondBoarding()
     {
@@ -44,6 +45,7 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         Assert.Contains(items, item => item.VehicleCode == "17");
     }
 
+    // TODO F10: real clock - 90-minute expiry and month boundaries can't be tested; use FakeTimeProvider.
     private Task<Decision> Validate(string code) =>
         new ValidateTicketCommandHandler(context, TimeProvider.System).Handle(new(code, "17"), default);
 
