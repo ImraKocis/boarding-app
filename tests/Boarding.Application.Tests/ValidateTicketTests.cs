@@ -55,6 +55,19 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         Assert.Equal("unknown", unknown.Reason);
     }
 
+    [Fact]
+    public async Task HistoryFindsTicketAfterManyOtherTaps()
+    {
+        await Validate("J-01");
+        foreach (var number in Enumerable.Range(2, 25)) {
+            await Validate($"J-{number:00}");
+        }
+
+        var items = await new GetHistoryQueryHandler(context).Handle(new("J-01"), default);
+
+        Assert.Single(items);
+    }
+
     // TODO F10: real clock - 90-minute expiry and month boundaries can't be tested; use FakeTimeProvider.
     private Task<Decision> Validate(string code) =>
         new ValidateTicketCommandHandler(context, TimeProvider.System).Handle(new(code, "17"), default);
