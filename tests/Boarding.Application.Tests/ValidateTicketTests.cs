@@ -14,7 +14,9 @@ public sealed class ValidateTicketTests : IAsyncLifetime
 {
     private static readonly DateTimeOffset Start = new(2026, 4, 12, 6, 0, 0, TimeSpan.Zero);
 
-    private static readonly ITicketRule[] Rules = [new SingleUseRule(), new TimedRule(), new MonthlyRule()];
+    private static readonly OperatorCalendar ZagrebCalendar = new(TimeZoneInfo.FindSystemTimeZoneById("Europe/Zagreb"));
+
+    private static readonly ITicketRule[] Rules = [new SingleUseRule(), new TimedRule(), new MonthlyRule(ZagrebCalendar)];
 
     private readonly SqliteConnection connection = new("Data Source=:memory:");
     // A clock the tests control: it stands still until a test moves it with clock.Advance(...).
