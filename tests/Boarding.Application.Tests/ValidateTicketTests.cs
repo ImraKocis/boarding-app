@@ -240,6 +240,29 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         Assert.Equal("expired", late.Reason);
     }
 
+    [Fact]
+    public async Task MonthlyPassStartsAtMidnightZagrebTime()
+    {
+        // 23:30 UTC on 30 November is 00:30 on 1 December in Zagreb, so the December pass is valid.
+        clock.SetUtcNow(new DateTimeOffset(2026, 11, 30, 23, 30, 0, TimeSpan.Zero));
+
+        var firstMinutes = await Validate("M-12");
+
+        Assert.True(firstMinutes.Allowed);
+    }
+
+    [Fact]
+    public async Task MonthlyPassEndsAtMidnightZagrebTime()
+    {
+        // 23:30 UTC on 31 December is 00:30 on 1 January in Zagreb, so the December pass has run out.
+        clock.SetUtcNow(new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.Zero));
+
+        var afterMidnight = await Validate("M-12");
+
+        Assert.False(afterMidnight.Allowed);
+        Assert.Equal("expired", afterMidnight.Reason);
+    }
+
     private Task<Decision> Validate(string code, string vehicle = "17") =>
         new ValidateTicketCommandHandler(context, clock, Rules).Handle(new(code, vehicle), default);
 
