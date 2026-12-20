@@ -5,7 +5,7 @@ using Boarding.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services
     .AddInfrastructure(builder.Configuration.GetConnectionString("Boarding") ?? "Data Source=boarding.db")
-    .AddApplication()
+    .AddApplication(builder.Configuration.OperatorTimeZone())
     .AddClock(builder.Configuration)
     .AddSupportPageCors(builder.Configuration)
     .AddControllers();

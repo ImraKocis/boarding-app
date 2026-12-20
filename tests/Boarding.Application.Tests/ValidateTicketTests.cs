@@ -14,7 +14,9 @@ public sealed class ValidateTicketTests : IAsyncLifetime
 {
     private static readonly DateTimeOffset Start = new(2026, 4, 12, 6, 0, 0, TimeSpan.Zero);
 
-    private static readonly ITicketRule[] Rules = [new SingleUseRule(), new TimedRule(), new MonthlyRule()];
+    private static readonly OperatorCalendar ZagrebCalendar = new(TimeZoneInfo.FindSystemTimeZoneById("Europe/Zagreb"));
+
+    private static readonly ITicketRule[] Rules = [new SingleUseRule(), new TimedRule(), new MonthlyRule(ZagrebCalendar)];
 
     private readonly SqliteConnection connection = new("Data Source=:memory:");
     // A clock the tests control: it stands still until a test moves it with clock.Advance(...).
@@ -238,6 +240,29 @@ public sealed class ValidateTicketTests : IAsyncLifetime
 
         Assert.False(late.Allowed);
         Assert.Equal("expired", late.Reason);
+    }
+
+    [Fact]
+    public async Task MonthlyPassStartsAtMidnightZagrebTime()
+    {
+        // 23:30 UTC on 30 November is 00:30 on 1 December in Zagreb, so the December pass is valid.
+        clock.SetUtcNow(new DateTimeOffset(2026, 11, 30, 23, 30, 0, TimeSpan.Zero));
+
+        var firstMinutes = await Validate("M-12");
+
+        Assert.True(firstMinutes.Allowed);
+    }
+
+    [Fact]
+    public async Task MonthlyPassEndsAtMidnightZagrebTime()
+    {
+        // 23:30 UTC on 31 December is 00:30 on 1 January in Zagreb, so the December pass has run out.
+        clock.SetUtcNow(new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.Zero));
+
+        var afterMidnight = await Validate("M-12");
+
+        Assert.False(afterMidnight.Allowed);
+        Assert.Equal("expired", afterMidnight.Reason);
     }
 
     private Task<Decision> Validate(string code, string vehicle = "17") =>

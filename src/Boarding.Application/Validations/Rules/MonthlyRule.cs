@@ -3,8 +3,9 @@ using Boarding.Core.Tickets;
 
 namespace Boarding.Application.Validations.Rules;
 
-// Unlimited travel in the calendar month the pass was issued for.
-public sealed class MonthlyRule : ITicketRule
+// Unlimited travel in the calendar month the pass was issued for. The month is the operator's
+// local month, not the UTC one: at 23:30 UTC on 30 November it is already 1 December in Zagreb.
+public sealed class MonthlyRule(OperatorCalendar calendar) : ITicketRule
 {
     public TicketKind Kind => TicketKind.Monthly;
 
@@ -12,9 +13,9 @@ public sealed class MonthlyRule : ITicketRule
     {
         if (ticket is not { Year: { } year, Month: { } month }) { return Decision.Declined("unknown"); }
 
-        // TODO F5: the month is taken from UTC, but the operator's calendar is Europe/Zagreb.
+        var localNow = calendar.ToLocalTime(nowUtc);
         var passMonth = year * 12 + month;
-        var currentMonth = nowUtc.Year * 12 + nowUtc.Month;
+        var currentMonth = localNow.Year * 12 + localNow.Month;
 
         if (currentMonth < passMonth) { return Decision.Declined("not_yet_valid"); }
         return currentMonth > passMonth ? Decision.Declined("expired") : Decision.Allow;
