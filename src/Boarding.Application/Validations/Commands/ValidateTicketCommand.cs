@@ -21,12 +21,26 @@ public sealed class ValidateTicketCommandHandler(IBoardingDbContext context, Tim
     public async Task<Decision> Handle(ValidateTicketCommand command, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow().UtcDateTime;
+        try {
+            return await DecideAndRecord(command, now, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException) {
+            // Another reader started this ticket between our read and our save (two taps at once).
+            // Forget what we read and decide again on what it saved. The ticket is started now and
+            // no rule changes a started ticket, so the second save cannot conflict.
+            context.ChangeTracker.Clear();
+            return await DecideAndRecord(command, now, cancellationToken);
+        }
+    }
+
+    private async Task<Decision> DecideAndRecord(ValidateTicketCommand command, DateTime now,
+        CancellationToken cancellationToken)
+    {
         // TODO F15: codes are matched exactly ("j-01", "J-01 " are unknown) - decide and document.
         var ticket = await context.Tickets.SingleOrDefaultAsync(x => x.Code == command.TicketCode, cancellationToken);
         if (ticket is null) { return await Record(command, now, Decision.Declined("unknown"), cancellationToken); }
 
         // TODO F7: a retry after a lost response is declined as "used" (the passenger complaint).
-        // TODO F3: check-then-act race - two readers can both see FirstUseUtc == null and both allow.
         var decision = rulesByKind[ticket.Kind].Decide(ticket, now);
         return await Record(command, now, decision, cancellationToken);
     }
