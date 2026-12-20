@@ -1,5 +1,6 @@
 using Boarding.Application.Validations.Commands;
 using Boarding.Application.Validations.Queries;
+using Boarding.Application.Validations.Rules;
 using Boarding.Core.Validations;
 using Boarding.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
@@ -12,6 +13,8 @@ namespace Boarding.Application.Tests;
 public sealed class ValidateTicketTests : IAsyncLifetime
 {
     private static readonly DateTimeOffset Start = new(2026, 4, 12, 6, 0, 0, TimeSpan.Zero);
+
+    private static readonly ITicketRule[] Rules = [new SingleUseRule(), new TimedRule(), new MonthlyRule()];
 
     private readonly SqliteConnection connection = new("Data Source=:memory:");
     // A clock the tests control: it stands still until a test moves it with clock.Advance(...).
@@ -143,8 +146,102 @@ public sealed class ValidateTicketTests : IAsyncLifetime
             index.Properties.Select(x => x.Name).SequenceEqual(["TicketCode", "AtUtc", "Id"]));
     }
 
+    [Fact]
+    public async Task TimedTicketAllowsTransfersWithin90Minutes()
+    {
+        await Validate("V-01");
+        clock.Advance(TimeSpan.FromMinutes(30));
+
+        var transfer = await Validate("V-01", "32");
+
+        Assert.True(transfer.Allowed);
+        Assert.Null(transfer.Reason);
+    }
+
+    [Fact]
+    public async Task TimedTicketIsDeclinedLongAfter90Minutes()
+    {
+        await Validate("V-01");
+        clock.Advance(TimeSpan.FromHours(2));
+
+        var late = await Validate("V-01");
+
+        Assert.False(late.Allowed);
+        Assert.Equal("expired", late.Reason);
+    }
+
+    [Fact]
+    public async Task TimedTicketExpiresExactlyAt90Minutes()
+    {
+        await Validate("V-01");
+
+        clock.Advance(TimeSpan.FromMinutes(90) - TimeSpan.FromSeconds(1));
+        var lastSecond = await Validate("V-01");
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var atNinetyMinutes = await Validate("V-01");
+
+        Assert.True(lastSecond.Allowed);
+        Assert.False(atNinetyMinutes.Allowed);
+        Assert.Equal("expired", atNinetyMinutes.Reason);
+    }
+
+    [Theory]
+    // Zagreb moves the clock back on 25 October 2026 and forward on 28 March 2027, both at 01:00 UTC.
+    // (March 2027, not 2026: the test clock starts in April 2026 and cannot go back in time.)
+    // A first tap at 00:30 UTC falls just before the change, so local-time maths would give the
+    // passenger 150 (October) or 30 (March) real minutes instead of 90.
+    [InlineData("2026-10-25T00:30:00Z")]
+    [InlineData("2027-03-28T00:30:00Z")]
+    public async Task TimedTicketLasts90RealMinutesAcrossTheClockChange(string firstTapUtc)
+    {
+        clock.SetUtcNow(DateTimeOffset.Parse(firstTapUtc).ToUniversalTime());
+        await Validate("V-01");
+
+        clock.Advance(TimeSpan.FromMinutes(89));
+        var beforeExpiry = await Validate("V-01");
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var atExpiry = await Validate("V-01");
+
+        Assert.True(beforeExpiry.Allowed);
+        Assert.False(atExpiry.Allowed);
+        Assert.Equal("expired", atExpiry.Reason);
+    }
+
+    [Fact]
+    public async Task MonthlyPassAllowsEveryTapInItsMonth()
+    {
+        // The clock starts on 12 April 2026, and M-04 is the April 2026 pass.
+        var first = await Validate("M-04");
+        clock.Advance(TimeSpan.FromHours(10));
+        var second = await Validate("M-04");
+
+        Assert.True(first.Allowed);
+        Assert.True(second.Allowed);
+    }
+
+    [Fact]
+    public async Task MonthlyPassIsDeclinedBeforeItsMonth()
+    {
+        // M-12 is the December 2026 pass; the clock is in April.
+        var early = await Validate("M-12");
+
+        Assert.False(early.Allowed);
+        Assert.Equal("not_yet_valid", early.Reason);
+    }
+
+    [Fact]
+    public async Task MonthlyPassIsDeclinedAfterItsMonth()
+    {
+        clock.SetUtcNow(new DateTimeOffset(2026, 5, 10, 6, 0, 0, TimeSpan.Zero));
+
+        var late = await Validate("M-04");
+
+        Assert.False(late.Allowed);
+        Assert.Equal("expired", late.Reason);
+    }
+
     private Task<Decision> Validate(string code, string vehicle = "17") =>
-        new ValidateTicketCommandHandler(context, clock).Handle(new(code, vehicle), default);
+        new ValidateTicketCommandHandler(context, clock, Rules).Handle(new(code, vehicle), default);
 
     public async Task DisposeAsync()
     {
