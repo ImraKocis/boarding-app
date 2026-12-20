@@ -1,5 +1,6 @@
 using Boarding.Application.Validations.Commands;
 using Boarding.Application.Validations.Queries;
+using Boarding.Application.Validations.Rules;
 using Boarding.Core.Validations;
 using Boarding.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
@@ -12,6 +13,8 @@ namespace Boarding.Application.Tests;
 public sealed class ValidateTicketTests : IAsyncLifetime
 {
     private static readonly DateTimeOffset Start = new(2026, 4, 12, 6, 0, 0, TimeSpan.Zero);
+
+    private static readonly ITicketRule[] Rules = [new SingleUseRule(), new TimedRule(), new MonthlyRule()];
 
     private readonly SqliteConnection connection = new("Data Source=:memory:");
     // A clock the tests control: it stands still until a test moves it with clock.Advance(...).
@@ -201,7 +204,7 @@ public sealed class ValidateTicketTests : IAsyncLifetime
     }
 
     private Task<Decision> Validate(string code, string vehicle = "17") =>
-        new ValidateTicketCommandHandler(context, clock).Handle(new(code, vehicle), default);
+        new ValidateTicketCommandHandler(context, clock, Rules).Handle(new(code, vehicle), default);
 
     public async Task DisposeAsync()
     {
