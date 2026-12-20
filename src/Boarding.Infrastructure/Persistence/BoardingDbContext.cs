@@ -13,6 +13,9 @@ public sealed class BoardingDbContext(DbContextOptions<BoardingDbContext> option
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Ticket>().HasKey(x => x.Code);
+        // A save that starts a ticket only succeeds if FirstUseUtc is still what we read
+        // (UPDATE ... WHERE FirstUseUtc IS NULL), so two readers tapping at once cannot both start it.
+        modelBuilder.Entity<Ticket>().Property(ticket => ticket.FirstUseUtc).IsConcurrencyToken();
         // History filters by TicketCode and sorts (and pages) by AtUtc, then Id - this index serves all three.
         modelBuilder.Entity<Attempt>().HasIndex(x => new { x.TicketCode, x.AtUtc, x.Id });
     }
