@@ -17,7 +17,6 @@ public sealed class TimedRule : ITicketRule
             return Decision.Allow;
         }
 
-        // TODO F6: confirm the exact edge (a tap at 90:00) and the daylight-saving change with tests.
         return nowUtc < firstUse + Validity ? Decision.Allow : Decision.Declined("expired");
     }
 }

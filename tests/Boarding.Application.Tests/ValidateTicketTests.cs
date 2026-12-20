@@ -171,6 +171,43 @@ public sealed class ValidateTicketTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TimedTicketExpiresExactlyAt90Minutes()
+    {
+        await Validate("V-01");
+
+        clock.Advance(TimeSpan.FromMinutes(90) - TimeSpan.FromSeconds(1));
+        var lastSecond = await Validate("V-01");
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var atNinetyMinutes = await Validate("V-01");
+
+        Assert.True(lastSecond.Allowed);
+        Assert.False(atNinetyMinutes.Allowed);
+        Assert.Equal("expired", atNinetyMinutes.Reason);
+    }
+
+    [Theory]
+    // Zagreb moves the clock back on 25 October 2026 and forward on 28 March 2027, both at 01:00 UTC.
+    // (March 2027, not 2026: the test clock starts in April 2026 and cannot go back in time.)
+    // A first tap at 00:30 UTC falls just before the change, so local-time maths would give the
+    // passenger 150 (October) or 30 (March) real minutes instead of 90.
+    [InlineData("2026-10-25T00:30:00Z")]
+    [InlineData("2027-03-28T00:30:00Z")]
+    public async Task TimedTicketLasts90RealMinutesAcrossTheClockChange(string firstTapUtc)
+    {
+        clock.SetUtcNow(DateTimeOffset.Parse(firstTapUtc).ToUniversalTime());
+        await Validate("V-01");
+
+        clock.Advance(TimeSpan.FromMinutes(89));
+        var beforeExpiry = await Validate("V-01");
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var atExpiry = await Validate("V-01");
+
+        Assert.True(beforeExpiry.Allowed);
+        Assert.False(atExpiry.Allowed);
+        Assert.Equal("expired", atExpiry.Reason);
+    }
+
+    [Fact]
     public async Task MonthlyPassAllowsEveryTapInItsMonth()
     {
         // The clock starts on 12 April 2026, and M-04 is the April 2026 pass.
