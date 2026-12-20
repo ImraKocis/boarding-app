@@ -143,6 +143,63 @@ public sealed class ValidateTicketTests : IAsyncLifetime
             index.Properties.Select(x => x.Name).SequenceEqual(["TicketCode", "AtUtc", "Id"]));
     }
 
+    [Fact]
+    public async Task TimedTicketAllowsTransfersWithin90Minutes()
+    {
+        await Validate("V-01");
+        clock.Advance(TimeSpan.FromMinutes(30));
+
+        var transfer = await Validate("V-01", "32");
+
+        Assert.True(transfer.Allowed);
+        Assert.Null(transfer.Reason);
+    }
+
+    [Fact]
+    public async Task TimedTicketIsDeclinedLongAfter90Minutes()
+    {
+        await Validate("V-01");
+        clock.Advance(TimeSpan.FromHours(2));
+
+        var late = await Validate("V-01");
+
+        Assert.False(late.Allowed);
+        Assert.Equal("expired", late.Reason);
+    }
+
+    [Fact]
+    public async Task MonthlyPassAllowsEveryTapInItsMonth()
+    {
+        // The clock starts on 12 April 2026, and M-04 is the April 2026 pass.
+        var first = await Validate("M-04");
+        clock.Advance(TimeSpan.FromHours(10));
+        var second = await Validate("M-04");
+
+        Assert.True(first.Allowed);
+        Assert.True(second.Allowed);
+    }
+
+    [Fact]
+    public async Task MonthlyPassIsDeclinedBeforeItsMonth()
+    {
+        // M-12 is the December 2026 pass; the clock is in April.
+        var early = await Validate("M-12");
+
+        Assert.False(early.Allowed);
+        Assert.Equal("not_yet_valid", early.Reason);
+    }
+
+    [Fact]
+    public async Task MonthlyPassIsDeclinedAfterItsMonth()
+    {
+        clock.SetUtcNow(new DateTimeOffset(2026, 5, 10, 6, 0, 0, TimeSpan.Zero));
+
+        var late = await Validate("M-04");
+
+        Assert.False(late.Allowed);
+        Assert.Equal("expired", late.Reason);
+    }
+
     private Task<Decision> Validate(string code, string vehicle = "17") =>
         new ValidateTicketCommandHandler(context, clock).Handle(new(code, vehicle), default);
 
