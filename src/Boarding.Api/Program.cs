@@ -8,11 +8,13 @@ builder.Services
     .AddApplication(builder.Configuration.OperatorTimeZone())
     .AddClock(builder.Configuration)
     .AddSupportPageCors(builder.Configuration)
+    .AddProblemDetails()
     .AddControllers();
 
-// TODO F14: no exception handler - a bad clock file or locked database gives the reader a bare 500.
 var app = builder.Build();
 await app.InitializeDemoDataAsync();
+// First in the pipeline, so it catches failures from everything below: logs them, replies with a JSON problem.
+app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseCors();
