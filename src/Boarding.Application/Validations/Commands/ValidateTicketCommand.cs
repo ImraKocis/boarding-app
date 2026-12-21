@@ -40,7 +40,6 @@ public sealed class ValidateTicketCommandHandler(IBoardingDbContext context, Tim
         var ticket = await context.Tickets.SingleOrDefaultAsync(x => x.Code == command.TicketCode, cancellationToken);
         if (ticket is null) { return await Record(command, now, Decision.Declined("unknown"), cancellationToken); }
 
-        // TODO F7: a retry after a lost response is declined as "used" (the passenger complaint).
         var decision = rulesByKind[ticket.Kind].Decide(ticket, now);
         return await Record(command, now, decision, cancellationToken);
     }
