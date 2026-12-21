@@ -67,6 +67,27 @@ public sealed class ValidateTicketTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task HistoryExplainsARetryAfterALostReply()
+    {
+        // The passenger complaint: the first tap was allowed, but the reply never reached the reader.
+        // The service cannot know that, so the retry is declined; support sees both taps and can explain.
+        await Validate("J-01", "17");
+        clock.Advance(TimeSpan.FromSeconds(5));
+        var retry = await Validate("J-01", "17");
+
+        var items = (await new GetHistoryQueryHandler(context).Handle(new("J-01"), default)).Items;
+
+        Assert.False(retry.Allowed);
+        Assert.Equal("used", retry.Reason);
+        Assert.Equal(
+            [
+                new("17", Start.AddSeconds(5).UtcDateTime, false, "used"),
+                new("17", Start.UtcDateTime, true, null)
+            ],
+            items);
+    }
+
+    [Fact]
     public async Task HistoryFindsTicketAfterManyOtherTaps()
     {
         await Validate("J-01");
