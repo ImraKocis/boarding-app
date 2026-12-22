@@ -1,0 +1,65 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1f2328;
+  background: #f6f8fa;
+}
+
+main {
+  max-width: 64rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.search {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+input,
+button {
+  font: inherit;
+  padding: 0.4rem 0.7rem;
+}
+
+.attempts {
+  width: 100%;
+  /* Column widths come from the rules below, not from the rows, so loading older taps never shifts them. */
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: #fff;
+  margin-bottom: 1rem;
+}
+
+.attempts th,
+.attempts td {
+  text-align: left;
+  padding: 0.45rem 0.7rem;
+  border-bottom: 1px solid #d0d7de;
+}
+
+.attempts .time-column {
+  width: 40%;
+}
+
+.attempts .vehicle-column {
+  width: 15%;
+}
+
+.attempts .outcome-column {
+  width: 20%;
+}
+
+.attempts .reason-column {
+  width: 25%;
+}
+
+.allowed {
+  color: #1a7f37;
+}
+
+.declined,
+.error {
+  color: #cf222e;
+}

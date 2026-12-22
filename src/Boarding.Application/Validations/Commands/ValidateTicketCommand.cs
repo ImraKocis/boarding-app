@@ -36,7 +36,8 @@ public sealed class ValidateTicketCommandHandler(IBoardingDbContext context, Tim
     private async Task<Decision> DecideAndRecord(ValidateTicketCommand command, DateTime now,
         CancellationToken cancellationToken)
     {
-        // TODO F15: codes are matched exactly ("j-01", "J-01 " are unknown) - decide and document.
+        // Codes are matched exactly, so the history keeps what a reader really sent ("j-01" is unknown).
+        // The support page trims and capitalises what staff type before it asks.
         var ticket = await context.Tickets.SingleOrDefaultAsync(x => x.Code == command.TicketCode, cancellationToken);
         if (ticket is null) { return await Record(command, now, Decision.Declined("unknown"), cancellationToken); }
 
