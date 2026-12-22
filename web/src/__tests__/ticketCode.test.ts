@@ -8,7 +8,7 @@ describe('normalizeTicketCode', () => {
 })
 
 describe('isTicketCode', () => {
-  it.each(['J-01', 'V-2', 'M-12', 'J-123456789'])('accepts %s', (code) => {
+  it.each(['J-01', 'V-2', 'M-12', 'J-1234567890'])('accepts %s', (code) => {
     expect(isTicketCode(code)).toBe(true)
   })
 
@@ -17,7 +17,7 @@ describe('isTicketCode', () => {
     'JJ-01',
     'J-',
     'J-0A',
-    'J-1234567890',
+    'J-12345678901',
     "J-01' OR '1'='1",
     '<script>alert(1)</script>',
     'J-01/../../health',
