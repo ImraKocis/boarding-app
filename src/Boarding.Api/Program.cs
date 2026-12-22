@@ -19,6 +19,8 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseCors();
 app.MapControllers();
+// 200 "Healthy" or 503 "Unhealthy", the cause only in the log.
+app.MapHealthChecks("/health");
 app.Run();
 
 public partial class Program { }
