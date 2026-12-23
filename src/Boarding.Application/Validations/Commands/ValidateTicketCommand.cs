@@ -38,7 +38,7 @@ public sealed class ValidateTicketCommandHandler(IBoardingDbContext context, Tim
     {
         // Codes are matched exactly, so the history keeps what a reader really sent ("j-01" is unknown).
         // The support page trims and capitalises what staff type before it asks.
-        var ticket = await context.Tickets.SingleOrDefaultAsync(x => x.Code == command.TicketCode, cancellationToken);
+        var ticket = await context.Tickets.SingleOrDefaultAsync(soldTicket => soldTicket.Code == command.TicketCode, cancellationToken);
         if (ticket is null) { return await Record(command, now, Decision.Declined("unknown"), cancellationToken); }
 
         var decision = rulesByKind[ticket.Kind].Decide(ticket, now);

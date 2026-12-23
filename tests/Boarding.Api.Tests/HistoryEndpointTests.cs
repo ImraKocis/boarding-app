@@ -45,7 +45,7 @@ public sealed class HistoryEndpointTests : IDisposable
         Assert.Equal(JsonValueKind.Array, body.RootElement.ValueKind);
         Assert.Equal(["3", "2", "1"], VehicleCodes(body));
         var first = body.RootElement[0];
-        Assert.Equal(["vehicleCode", "atUtc", "allowed", "reason"], first.EnumerateObject().Select(x => x.Name));
+        Assert.Equal(["vehicleCode", "atUtc", "allowed", "reason"], first.EnumerateObject().Select(property => property.Name));
         Assert.Equal("2026-04-12T06:02:00Z", first.GetProperty("atUtc").GetString());
     }
 
@@ -114,7 +114,7 @@ public sealed class HistoryEndpointTests : IDisposable
     }
 
     private static IEnumerable<string?> VehicleCodes(JsonDocument body) =>
-        body.RootElement.EnumerateArray().Select(x => x.GetProperty("vehicleCode").GetString()).ToList();
+        body.RootElement.EnumerateArray().Select(attempt => attempt.GetProperty("vehicleCode").GetString()).ToList();
 
     public void Dispose()
     {
