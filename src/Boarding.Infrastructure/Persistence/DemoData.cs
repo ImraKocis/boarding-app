@@ -7,7 +7,8 @@ public static class DemoData
 {
     public static async Task InitializeAsync(BoardingDbContext context)
     {
-        // TODO F11: EnsureCreated does nothing if boarding.db already exists - an old file keeps the old schema.
+        // EnsureCreated only creates a missing database; it never updates an existing file to a new model.
+        // After a model change, delete boarding.db or use a new file (README, "Configuration").
         await context.Database.EnsureCreatedAsync();
         if (await context.Tickets.AnyAsync()) { return; }
 
