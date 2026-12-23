@@ -40,7 +40,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173/. The home page links to the validation history. A lookup keeps the ticket code in the address, for example http://localhost:5173/validation-history?ticket=J-01, so a link can be shared. Any other path shows `404 - Not Found`. The placeholder page the API serves at http://localhost:5180/ is not used.
+Open http://localhost:5173/. The home page links to the validation history. A lookup keeps the ticket code in the address, for example http://localhost:5173/validation-history?ticket=J-01, so a link can be shared. Any other path shows `404 - Not Found`. The API's own address, http://localhost:5180/, shows a short page with links to the support page and to `/health`.
 
 Other commands in `web/`: `pnpm test` and `pnpm build`
 
