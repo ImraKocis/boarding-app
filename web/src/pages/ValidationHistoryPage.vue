@@ -42,7 +42,7 @@ watch(() => route.query.ticket, showTicketFromUrl, { immediate: true })
   <TicketSearch v-model="typedCode" :busy="status === 'loading'" @search="lookUp" />
 
   <p v-if="status === 'invalid'" class="error" role="alert">
-    "{{ ticketCode }}" is not a ticket code. A code is a capital letter, a dash and 1 to 9 digits, for example J-01.
+    "{{ ticketCode }}" is not a ticket code. A code is a capital letter, a dash and 1 to 10 digits, for example J-01.
   </p>
   <p v-else-if="status === 'loading'" role="status">Looking up {{ ticketCode }}…</p>
   <p v-else-if="status === 'failed'" class="error" role="alert">
