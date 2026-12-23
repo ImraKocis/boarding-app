@@ -1,4 +1,5 @@
 using Boarding.Api.Controllers;
+using Microsoft.AspNetCore.HttpLogging;
 using Boarding.Infrastructure.Persistence;
 
 namespace Boarding.Api;
@@ -25,6 +26,16 @@ public static class ApiSetup
             .WithMethods("GET")
             .WithExposedHeaders(HistoryPageExtensions.NextBeforeHeader)));
     }
+
+    // One log line per request: method, path, status code and duration. With the trace ID that every log line
+    // carries (Logging:Console:IncludeScopes), a client's error reply leads straight to its log lines.
+    // Bodies and headers are not logged.
+    public static IServiceCollection AddRequestLogging(this IServiceCollection services) =>
+        services.AddHttpLogging(logging => {
+            logging.LoggingFields = HttpLoggingFields.RequestMethod | HttpLoggingFields.RequestPath
+                | HttpLoggingFields.ResponseStatusCode | HttpLoggingFields.Duration;
+            logging.CombineLogs = true;
+        });
 
     // Creates the database and the sample tickets on start.
     public static async Task InitializeDemoDataAsync(this WebApplication app)

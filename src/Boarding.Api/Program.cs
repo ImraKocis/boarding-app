@@ -9,11 +9,14 @@ builder.Services
     .AddClock(builder.Configuration)
     .AddSupportPageCors(builder.Configuration)
     .AddProblemDetails()
+    .AddRequestLogging()
     .AddControllers();
 
 var app = builder.Build();
 await app.InitializeDemoDataAsync();
-// First in the pipeline, so it catches failures from everything below: logs them, replies with a JSON problem.
+// Outermost, so it logs every request with the status the client really got, 500s included.
+app.UseHttpLogging();
+// Next, so it catches failures from everything below: logs them, replies with a JSON problem.
 app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();

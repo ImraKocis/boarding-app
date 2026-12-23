@@ -158,7 +158,7 @@ describe('validation history page', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
 
-    const { page } = await openPage('/validation-history?ticket=J-1234567890')
+    const { page } = await openPage('/validation-history?ticket=J-12345678901')
 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(page.get('[role="alert"]').text()).toContain('is not a ticket code')
