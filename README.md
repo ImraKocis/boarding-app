@@ -40,7 +40,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173/. The home page links to the validation history. A lookup keeps the ticket code in the address, for example http://localhost:5173/validation-history?ticket=J-01, so a link can be shared. Any other path shows `404 - Not Found`. The API's own address, http://localhost:5180/, shows a short page with links to the support page and to `/health`.
+Open http://localhost:5173/. The home page links to the validation history. A lookup keeps the ticket code in the address, for example http://localhost:5173/validation-history?ticket=J-01, so a link can be shared. Any other path shows `404 - Not Found`. The placeholder page the API serves at http://localhost:5180/ is not used.
 
 Other commands in `web/`: `pnpm test` and `pnpm build`
 
@@ -166,7 +166,7 @@ The behaviour itself was kept on purpose: the brief says a used single-use ticke
 
 - **Lower-case codes from a faulty reader** are saved as sent (for example `j-07`, declined `unknown`) and cannot be found from the support page, which always searches in capitals. Readers must send the code as printed. A case-insensitive history was left out because it would need a new database file and a different approach on another database.
 - **A locked SQLite file** makes a request wait up to 30 seconds before it fails with a 500. SQLite allows one writer at a time; a production database would not have this wait.
-- **A retry after a lost reply** stays `used` (see the passenger complaint above). Allowing it safely needs a per-tap ID.
+- **A retry after a lost reply** stays `used` (see the passenger complaint above).
 - **CORS only limits browser pages.** Non-browser clients such as curl, Postman or the readers ignore it. Blocking them would need authentication, which the fixed readers cannot send.
 - **The vehicle code has no length limit**; only the ticket code does.
 - **One operator time zone per deployment.** Per-line or per-ticket time zones would need the zone stored with the ticket.
@@ -180,11 +180,11 @@ Not built, but this is what would change:
   - **Metrics** (Prometheus) from ASP.NET Core's built-in request metrics plus a counter of decisions by outcome and reason, for dashboards.
   - **Logs** (Loki) as structured JSON, sent in batches to a central store. Every 4xx and 5xx is kept; successful requests are sampled or kept only a few days. Every tap is already in the database, so sampling loses nothing a passenger or support needs.
   - **Traces** (Tempo) linked by the same trace ID the error replies already return; all errors and slow requests kept, a small share of the rest.
-  - **Grafana** on top of all three, behind a login.
+  - **Grafana** on top of all three.
 - **Alerts on metrics**, not on log text: the 5xx rate, p95 latency, `/health` failing, and a spike of 400s (a faulty reader or someone probing the API).
 
 ## Possible extensions
 
-- **Sorting the history** by outcome, vehicle or time. Three ways: sort the loaded taps in the page (no API change, but only what is loaded), add `?sort=` to the API (a cursor per sort column), or load everything and sort.
+- **Sorting the history** by outcome, vehicle or time in API.
 - **Case-insensitive history lookups**, if faulty readers turn out to be common.
 - **A retry window**, if the operator accepts its loophole, ideally with a per-tap ID from new readers.
