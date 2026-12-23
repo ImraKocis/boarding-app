@@ -58,8 +58,8 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         var x99 = (await history.Handle(new("X-99"), default)).Items;
 
         Assert.Equal(2, j01.Count);
-        Assert.Contains(j01, a => a.Allowed);
-        Assert.Contains(j01, a => !a.Allowed && a.Reason == "used");
+        Assert.Contains(j01, attempt => attempt.Allowed);
+        Assert.Contains(j01, attempt => !attempt.Allowed && attempt.Reason == "used");
 
         var unknown = Assert.Single(x99);
         Assert.False(unknown.Allowed);
@@ -137,7 +137,7 @@ public sealed class ValidateTicketTests : IAsyncLifetime
 
         var page = await new GetHistoryQueryHandler(context).Handle(new("J-01", Limit: 2), default);
 
-        Assert.Equal(["3", "2"], page.Items.Select(x => x.VehicleCode));
+        Assert.Equal(["3", "2"], page.Items.Select(item => item.VehicleCode));
         Assert.NotNull(page.NextBefore);
     }
 
@@ -153,8 +153,8 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         var first = await history.Handle(new("J-01", Limit: 2), default);
         var second = await history.Handle(new("J-01", Limit: 2, Before: first.NextBefore), default);
 
-        Assert.Equal(["4", "3"], first.Items.Select(x => x.VehicleCode));
-        Assert.Equal(["2", "1"], second.Items.Select(x => x.VehicleCode));
+        Assert.Equal(["4", "3"], first.Items.Select(item => item.VehicleCode));
+        Assert.Equal(["2", "1"], second.Items.Select(item => item.VehicleCode));
         // Exactly four attempts fit in two pages, so there must be no cursor to an empty third page.
         Assert.Null(second.NextBefore);
     }
@@ -166,7 +166,7 @@ public sealed class ValidateTicketTests : IAsyncLifetime
         var attempt = context.Model.FindEntityType(typeof(Attempt))!;
 
         Assert.Contains(attempt.GetIndexes(), index =>
-            index.Properties.Select(x => x.Name).SequenceEqual(["TicketCode", "AtUtc", "Id"]));
+            index.Properties.Select(property => property.Name).SequenceEqual(["TicketCode", "AtUtc", "Id"]));
     }
 
     [Fact]
