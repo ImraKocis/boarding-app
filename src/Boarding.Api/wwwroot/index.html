@@ -3,21 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Boarding | Starter</title>
+  <title>Boarding | API</title>
   <style>
     body { margin: 0; padding: 10vh 7vw; color: #172941; background: #f5f7fa; font: 1.05rem/1.6 system-ui, sans-serif; }
     main { max-width: 39rem; margin: auto; border-top: 5px solid #1460a7; padding-top: 2rem; }
     strong { color: #14588e; letter-spacing: .12em; font-size: .85rem; }
     h1 { font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.15; margin: 1rem 0; }
+    a { color: #1460a7; }
     code { overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
   <main>
     <strong>BOARDING</strong>
-    <h1>Customer support</h1>
-    <p>The starter is serving this page. The ticket lookup is yours to build.</p>
-    <p>Replace <code>wwwroot/index.html</code> or use a separate web project. See the repository README for the existing API.</p>
+    <h1>Ticket validation API</h1>
+    <p>This address serves the API. Customer support uses the separate support page.</p>
+    <ul>
+      <li><a href="http://localhost:5173/">Support page</a> &ndash; in development, started with <code>pnpm dev</code> in <code>web/</code>.</li>
+      <li><a href="/health">Service health</a> &ndash; <code>Healthy</code> when the service can reach its database.</li>
+    </ul>
+    <p>See the repository README for how to run both parts and for the HTTP interface.</p>
   </main>
 </body>
 </html>
